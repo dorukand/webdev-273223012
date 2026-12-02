@@ -1,5 +1,5 @@
 import express from 'express';
-import { listUpcomingEvents } from '../services/eventService.js';
+import { listUpcomingEvents, registerForEvent, cancelRegistration } from '../services/eventService.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -8,12 +8,17 @@ const router = express.Router();
 
 function requireAuth(req, res, next) {
   if (!req.session || !req.session.userId) {
-    if (req.headers.accept && req.headers.accept.includes('json')) {
-      return res.status(401).json({ error: 'Unauthorized' });
+    if (req.path.startsWith('/api/') || (req.headers.accept && req.headers.accept.includes('json'))) {
+      return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
     return res.redirect('/login');
   }
   next();
+}
+
+function isValidId(id) {
+  const num = Number(id);
+  return Number.isInteger(num) && num > 0;
 }
 
 router.get('/events', requireAuth, (req, res) => {
@@ -25,7 +30,46 @@ router.get('/api/events', requireAuth, async (req, res) => {
     const events = await listUpcomingEvents();
     res.json({ success: true, events });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Internal Server Error' });
+  }
+});
+
+router.post('/api/events/:id/registrations', requireAuth, async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ success: false, error: 'Invalid event ID' });
+  }
+  try {
+    const registration = await registerForEvent(req.session.userId, req.params.id);
+    res.status(201).json({ success: true, registration });
+  } catch (err) {
+    if (err.code === 'EVENT_NOT_FOUND' || err.code === 'USER_NOT_FOUND') {
+      return res.status(404).json({ success: false, error: err.message });
+    }
+    if (err.code === 'EVENT_FULL' || err.code === 'ALREADY_REGISTERED') {
+      return res.status(409).json({ success: false, error: err.message });
+    }
+    if (err.code === 'FORBIDDEN_ROLE') {
+      return res.status(403).json({ success: false, error: err.message });
+    }
+    res.status(500).json({ success: false, error: 'Internal Server Error' });
+  }
+});
+
+router.delete('/api/registrations/:id', requireAuth, async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ success: false, error: 'Invalid registration ID' });
+  }
+  try {
+    await cancelRegistration(req.session.userId, req.params.id);
+    res.status(204).send();
+  } catch (err) {
+    if (err.code === 'REGISTRATION_NOT_FOUND' || err.code === 'USER_NOT_FOUND') {
+      return res.status(404).json({ success: false, error: err.message });
+    }
+    if (err.code === 'UNAUTHORIZED_CANCELLATION' || err.code === 'FORBIDDEN_ROLE') {
+      return res.status(403).json({ success: false, error: err.message });
+    }
+    res.status(500).json({ success: false, error: 'Internal Server Error' });
   }
 });
 

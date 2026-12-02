@@ -60,12 +60,13 @@ async function resetTestDb() {
 
   const event = await pool.query(
     'INSERT INTO events (title, description, date, location, capacity, organizer_id) VALUES ($1, $2, NOW() + INTERVAL \'1 day\', $3, $4, $5) RETURNING id',
-    ['Test Event', 'Desc', 'Location', 1, organizer.rows[0].id]
+    ['Test Event', 'Desc', 'Location', 10, organizer.rows[0].id]
   );
 
   return {
     student1Id: student1.rows[0].id,
     student2Id: student2.rows[0].id,
+    organizerId: organizer.rows[0].id,
     eventId: event.rows[0].id
   };
 }
@@ -98,14 +99,23 @@ test('AC-16: Unauthenticated DELETE /api/registrations/:id returns 401', async (
   assert.strictEqual(res.status, 401);
 });
 
-test('Invalid ID format returns 400', async () => {
+test('Invalid ID formats and out-of-range IDs return 400', async () => {
   await resetTestDb();
   const cookie = await login('student1@uni.edu', 'password123');
-  const res = await fetch(`${baseUrl}/api/events/abc/registrations`, {
-    method: 'POST',
-    headers: { Cookie: cookie }
-  });
-  assert.strictEqual(res.status, 400);
+
+  for (const badId of ['abc', '-1', '0', '1.5', 'NaN', '2147483648']) {
+    const res = await fetch(`${baseUrl}/api/events/${badId}/registrations`, {
+      method: 'POST',
+      headers: { Cookie: cookie }
+    });
+    assert.strictEqual(res.status, 400, `Expected 400 for bad event ID: ${badId}`);
+
+    const resDel = await fetch(`${baseUrl}/api/registrations/${badId}`, {
+      method: 'DELETE',
+      headers: { Cookie: cookie }
+    });
+    assert.strictEqual(resDel.status, 400, `Expected 400 for bad registration ID: ${badId}`);
+  }
 });
 
 test('AC-12: Signed-in student registers successfully and receives 201', async () => {
@@ -122,41 +132,53 @@ test('AC-12: Signed-in student registers successfully and receives 201', async (
   assert.ok(data.registration.id);
 });
 
-test('AC-7 / Duplicate registration: Student registering twice receives 409', async () => {
+test('AC-7 / Duplicate registration: Student registering twice receives 409 and leaves data unchanged', async () => {
   const { eventId } = await resetTestDb();
   const cookie = await login('student1@uni.edu', 'password123');
 
-  // First registration
   await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
     method: 'POST',
     headers: { Cookie: cookie }
   });
 
-  // Second registration
+  const countBeforeRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE event_id = $1', [eventId]);
+  const countBefore = parseInt(countBeforeRes.rows[0].count, 10);
+
   const res = await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
     method: 'POST',
     headers: { Cookie: cookie }
   });
   assert.strictEqual(res.status, 409);
+
+  const countAfterRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE event_id = $1', [eventId]);
+  const countAfter = parseInt(countAfterRes.rows[0].count, 10);
+  assert.strictEqual(countAfter, countBefore);
 });
 
-test('AC-13: Student registering for full event receives 409', async () => {
+test('AC-13: Student registering for full event receives 409 and leaves data unchanged', async () => {
   const { eventId } = await resetTestDb();
+  await pool.query('UPDATE events SET capacity = 1 WHERE id = $1', [eventId]);
+
   const cookie1 = await login('student1@uni.edu', 'password123');
   const cookie2 = await login('student2@uni.edu', 'password123');
 
-  // Student 1 fills capacity (1)
   await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
     method: 'POST',
     headers: { Cookie: cookie1 }
   });
 
-  // Student 2 tries to register
+  const countBeforeRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE event_id = $1', [eventId]);
+  const countBefore = parseInt(countBeforeRes.rows[0].count, 10);
+
   const res = await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
     method: 'POST',
     headers: { Cookie: cookie2 }
   });
   assert.strictEqual(res.status, 409);
+
+  const countAfterRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE event_id = $1', [eventId]);
+  const countAfter = parseInt(countAfterRes.rows[0].count, 10);
+  assert.strictEqual(countAfter, countBefore);
 });
 
 test('AC-14: Student cancels own registration and receives 204', async () => {
@@ -177,7 +199,7 @@ test('AC-14: Student cancels own registration and receives 204', async () => {
   assert.strictEqual(res.status, 204);
 });
 
-test('AC-15: Student trying to cancel another student\'s registration receives 403', async () => {
+test('AC-15: Student trying to cancel another student\'s registration receives 403 and leaves record unchanged', async () => {
   const { eventId } = await resetTestDb();
   const cookie1 = await login('student1@uni.edu', 'password123');
   const cookie2 = await login('student2@uni.edu', 'password123');
@@ -189,12 +211,59 @@ test('AC-15: Student trying to cancel another student\'s registration receives 4
   const regData = await regRes.json();
   const regId = regData.registration.id;
 
-  // Student 2 tries to cancel Student 1's registration
+  const countBeforeRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE id = $1', [regId]);
+  assert.strictEqual(parseInt(countBeforeRes.rows[0].count, 10), 1);
+
   const res = await fetch(`${baseUrl}/api/registrations/${regId}`, {
     method: 'DELETE',
     headers: { Cookie: cookie2 }
   });
   assert.strictEqual(res.status, 403);
+
+  const countAfterRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE id = $1', [regId]);
+  assert.strictEqual(parseInt(countAfterRes.rows[0].count, 10), 1);
+});
+
+test('Organizer cannot register or cancel registrations (receives 403) and leaves database records unchanged', async () => {
+  const { eventId } = await resetTestDb();
+  const studentCookie = await login('student1@uni.edu', 'password123');
+  const organizerCookie = await login('organizer@uni.edu', 'password123');
+
+  // Student registers so there is a registration to try canceling
+  const regRes = await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
+    method: 'POST',
+    headers: { Cookie: studentCookie }
+  });
+  const regData = await regRes.json();
+  const regId = regData.registration.id;
+
+  const countBeforeRegs = await pool.query('SELECT COUNT(*) FROM registrations');
+  const countBefore = parseInt(countBeforeRegs.rows[0].count, 10);
+
+  // Organizer tries to register for event -> receives 403
+  const resReg = await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
+    method: 'POST',
+    headers: { Cookie: organizerCookie }
+  });
+  assert.strictEqual(resReg.status, 403);
+
+  // Organizer tries to cancel student's registration -> receives 403
+  const resCancel = await fetch(`${baseUrl}/api/registrations/${regId}`, {
+    method: 'DELETE',
+    headers: { Cookie: organizerCookie }
+  });
+  assert.strictEqual(resCancel.status, 403);
+
+  // Verify registration count in DB is completely unchanged
+  const countAfterRegs = await pool.query('SELECT COUNT(*) FROM registrations');
+  const countAfter = parseInt(countAfterRegs.rows[0].count, 10);
+  assert.strictEqual(countAfter, countBefore);
+    const registrationStillExists = await pool.query(
+    'SELECT id FROM registrations WHERE id = $1',
+    [regId]
+  );
+
+  assert.strictEqual(registrationStillExists.rows.length, 1);
 });
 
 test('Non-existent event registration returns 404', async () => {

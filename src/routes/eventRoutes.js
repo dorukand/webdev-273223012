@@ -17,9 +17,15 @@ function requireAuth(req, res, next) {
 }
 
 function isValidId(id) {
-  const num = Number(id);
-  return Number.isInteger(num) && num > 0;
+  if (typeof id !== 'string' && typeof id !== 'number') return false;
+  const str = String(id);
+  if (!/^\d+$/.test(str)) return false;
+  const num = Number.parseInt(str, 10);
+  return Number.isSafeInteger(num) && num > 0 && num <= 2147483647;
 }
+
+
+
 
 router.get('/events', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, '../views/events.html'));

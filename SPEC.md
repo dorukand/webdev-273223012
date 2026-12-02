@@ -70,17 +70,39 @@ Club events.
 - [AC-7] A student who registers twice for the same event receives HTTP 409.
 - [AC-8] A student who enters an incorrect password sees an error and remains on the login page.
 
+
 ### Slice 1: sign-in and upcoming events list
 
 - [AC-9] A visitor who opens /events without signing in is redirected to /login.
 - [AC-10] A student who signs in with a seeded account sees the seeded upcoming events.
 - [AC-11] When an event is deleted from the database, it disappears from the events list after reloading the page.
+### Slice 2: Event registration and cancellation
+
+- [AC-12] A signed-in student can register for an available event and receives HTTP 201.
+- [AC-13] A student who tries to register for a full event receives HTTP 409 and no registration is created.
+- [AC-14] A student can cancel their own registration and receives HTTP 204.
+- [AC-15] A student who tries to cancel another student's registration receives HTTP 403.
+- [AC-16] A visitor who tries to register or cancel without signing in receives HTTP 401.
 
 ## Traceability
-<!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
+| AC-1 | |
+| AC-2 | |
+| AC-3 | |
+| AC-4 | |
+| AC-5 | |
+| AC-6 | |
+| AC-7 | |
+| AC-8 | |
+| AC-9 | |
+| AC-10 | |
+| AC-11 | |
+| AC-12 | |
+| AC-13 | |
+| AC-14 | |
+| AC-15 | |
+| AC-16 | |
 
 ## Spec vs result
 

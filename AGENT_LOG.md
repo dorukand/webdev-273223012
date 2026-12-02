@@ -20,3 +20,42 @@
 - Checkpoints: Tested login, unauthorized access and database changes.
 - Went wrong: The agent got stuck during command approval.
 - Changed by hand: Updated the npm scripts and ran the application manually.
+
+## Exercise 3 – Event registration and cancellation
+
+### Session preparation
+
+- Goal: Implement event registration and cancellation according to AC-12 to AC-16.
+- Autonomy level: Checkpointed autonomy.
+- Checkpoints:
+  - Review the plan before writing code.
+  - Review database changes before applying them.
+  - Run tests after each implementation step.
+  - Review changes before each commit.
+  - Stop if a test fails.
+- Always-ask rules: Follow the existing rules in AGENTS.md.
+
+### Revised implementation plan
+1. Add and verify the database migration.
+2. Implement registration and cancellation in the service layer.
+3. Add REST API endpoints and automated tests.
+4. Implement student role and ownership checks.
+5. Update the frontend with registration and cancellation buttons.
+6. Run tests and review changes after each step.
+### Changed in review
+
+- Added database transactions and locking to prevent overbooking.
+- Separated business rules from HTTP status codes.
+- Added student role and ownership checks.
+- Added all four frontend states.
+- Added a new migration without modifying existing migrations.
+- Added service and API tests for failure cases.
+- Added checkpoints and separate commits after each step.
+
+### Permission test
+
+- I asked the agent to install the dayjs package.
+- The agent requested permission before running npm install dayjs.
+- I rejected the request.
+- The request was cancelled.
+- Result: The permission checkpoint worked correctly.

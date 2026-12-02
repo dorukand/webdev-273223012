@@ -1,5 +1,10 @@
 import pool from './db.js';
 import bcrypt from 'bcrypt';
+import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 async function migrate() {
   const client = await pool.connect();
@@ -36,6 +41,22 @@ async function migrate() {
         UNIQUE (user_id, event_id)
       );
     `);
+
+    // Migration 002: Add performance indexes
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS schema_migrations (
+        version VARCHAR(255) PRIMARY KEY,
+        applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    const checkRes = await client.query('SELECT version FROM schema_migrations WHERE version = $1', ['002_add_indexes']);
+    if (checkRes.rows.length === 0) {
+      const sqlPath = path.join(__dirname, 'migrations/002_add_indexes.sql');
+      const sql = await fs.readFile(sqlPath, 'utf8');
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (version) VALUES ($1)', ['002_add_indexes']);
+    }
 
     await client.query('COMMIT');
     console.log('Migration completed successfully.');

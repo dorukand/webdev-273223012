@@ -1,32 +1,38 @@
-# <Project name>
+# Club Events
 
-<!-- Exercise 2. Write the non-goals first. Every acceptance criterion must be checkable in under a minute.
-     Keep these headings exactly as they are: the self-checks look for them by name.
-     The full target is on the course site under Resources → The course project. -->
 
 ## Project option
-<!-- One line: lab booking, study groups, club events, or the own project the lecturer approved. -->
+Club events.
+
 
 ## Goals
+- Students can sign in, browse upcoming club events, and register for events with available places.
+- Club organizers can create and manage events and view registered participants.
 
 ## Non-goals
+- No online payments: all club events will be free.
+- No email or push notifications: users will check the website.
+- No separate mobile application: the project will only have a web interface.
 
 ## Constraints
+- The application will use Node.js with Express, PostgreSQL, and plain HTML, CSS, and JavaScript.
+- User passwords must be securely hashed and never stored as plain text.
+- The application must use a relational database with at least three entities.
 
 ## The model feature
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model:
-- Input:
-- Output:
-- When it fails:
+- Model: Gemini 2.5 Flash.
+- Input: The event title, location and short notes provided by the organizer.
+- Output: A suggested event description that the organizer can review and edit.
+- When it fails: If the model is unavailable, slow or returns an invalid response, the organizer sees an error message and can write the description manually.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
-- Local:
-- Provider:
-- Linking:
+- Local: Users sign in with their email and password. Passwords are securely hashed using bcrypt.
+- Provider: Users can sign in with Google using OAuth 2.0.
+- Linking: Users can link their verified Google account to their existing account after confirming their identity. Both sign-in methods use the same user record.
 
 ## MCP tools
 <!-- At least three tools your own MCP server exposes over this project's data.
@@ -34,10 +40,18 @@
      A description shorter than 20 characters is not a description. -->
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-|  |  |  |
+| upcoming_events | Lists upcoming club events and their available places. | Signed-in users |
+| my_registrations | Lists all events the current student has registered for. | Signed-in students |
+| register_event | Registers a student for an event if places are available. | Signed-in students |
 
 ## UI
-<!-- Stack, and the three or more screens. The graded checklist lives in docs/UI.md. -->
+- Stack: Plain HTML, CSS and JavaScript.
+- Screen 1: Login page for students and organizers.
+- Screen 2: Upcoming events list with event details and available places.
+- Screen 3: Event details page with registration and cancellation buttons.
+- Screen 4: Organizer dashboard for creating and managing events.
+- Each screen handles loading, empty, error and success states.
+- The UI checklist is in docs/UI.md.
 
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
@@ -47,9 +61,20 @@
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
      test('AC-3 a booking that overlaps another is refused with 409', ...).
      Say who acts, what they see, and what must be true in the database. -->
-- [AC-1] <example> A member who signs up for an event with no free places sees "This event is full", and no new row appears in `registrations`.
+- [AC-1] A signed-in student sees upcoming events with their title, date and location.
+- [AC-2] A student who registers for an available event sees a confirmation message.
+- [AC-3] A student who tries to register for a full event receives an error and no registration is created.
+- [AC-4] A student who cancels a registration sees one more available place for that event.
+- [AC-5] An organizer can create an event and see it in the events list.
+- [AC-6] A student who tries to create an event receives HTTP 403.
+- [AC-7] A student who registers twice for the same event receives HTTP 409.
+- [AC-8] A student who enters an incorrect password sees an error and remains on the login page.
 
-### Slice 1: sign-in and <list screen>
+### Slice 1: sign-in and upcoming events list
+
+- [AC-9] A visitor who opens /events without signing in is redirected to /login.
+- [AC-10] A student who signs in with a seeded account sees the seeded upcoming events.
+- [AC-11] When an event is deleted from the database, it disappears from the events list after reloading the page.
 
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
@@ -58,4 +83,13 @@
 | AC-1 |  |
 
 ## Spec vs result
-<!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
+
+- AC9: Passed. Unauthenticated users are redirected to the login page.
+- AC10: Passed. The student can log in and view the upcoming events.
+- AC11: Passed. After deleting an event from the database, it disappeared from the events page.
+
+All three acceptance criteria for Slice 1 were met.
+
+During development, the event page was moved to a protected route to prevent unauthorized access. The session secret was also moved to an environment variable.
+
+No acceptance criteria were missed or reinterpreted.

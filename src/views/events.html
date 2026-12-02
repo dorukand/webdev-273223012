@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upcoming Club Events</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Club Events</h1>
+    <nav>
+      <button id="logout-btn">Sign Out</button>
+    </nav>
+  </header>
+  <main>
+    <h2>Upcoming Events</h2>
+    <div id="loading" class="state-msg">Loading upcoming events...</div>
+    <div id="error" class="state-msg error" style="display: none;"></div>
+    <div id="empty" class="state-msg" style="display: none;">No upcoming events found.</div>
+    <div id="events-container" class="events-grid" style="display: none;"></div>
+  </main>
+  <script>
+    async function loadEvents() {
+      const loadingEl = document.getElementById('loading');
+      const errorEl = document.getElementById('error');
+      const emptyEl = document.getElementById('empty');
+      const containerEl = document.getElementById('events-container');
+
+      try {
+        const res = await fetch('/api/events');
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const data = await res.json();
+        loadingEl.style.display = 'none';
+
+        if (!data.success || !data.events || data.events.length === 0) {
+          emptyEl.style.display = 'block';
+          return;
+        }
+
+        containerEl.style.display = 'grid';
+        containerEl.innerHTML = data.events.map(ev => `
+          <div class="event-card">
+            <h3>${escapeHtml(ev.title)}</h3>
+            <p class="event-date">📅 ${new Date(ev.date).toLocaleString()}</p>
+            <p class="event-location">📍 ${escapeHtml(ev.location)}</p>
+            <p class="event-desc">${escapeHtml(ev.description || '')}</p>
+            <p class="event-capacity">Capacity: ${ev.capacity}</p>
+          </div>
+        `).join('');
+      } catch (err) {
+        loadingEl.style.display = 'none';
+        errorEl.textContent = 'Failed to load events. Please try again later.';
+        errorEl.style.display = 'block';
+      }
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+
+    loadEvents();
+  </script>
+</body>
+</html>

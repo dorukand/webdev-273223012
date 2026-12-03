@@ -15,11 +15,64 @@ export async function withTransaction(callback) {
   }
 }
 
-export async function getUpcomingEvents() {
-  const result = await pool.query(
-    'SELECT id, title, description, date, location, capacity, organizer_id, created_at FROM events WHERE date >= NOW() ORDER BY date ASC'
-  );
-  return result.rows;
+export async function getUpcomingEvents(userId) {
+  if (userId) {
+    const result = await pool.query(
+      `SELECT 
+        e.id, 
+        e.title, 
+        e.description, 
+        e.date, 
+        e.location, 
+        e.capacity, 
+        e.organizer_id, 
+        e.created_at,
+        COALESCE(r_count.cnt, 0)::INTEGER AS registered_count,
+        (e.capacity - COALESCE(r_count.cnt, 0))::INTEGER AS available_places,
+        CASE WHEN user_reg.id IS NOT NULL THEN true ELSE false END AS is_registered,
+        user_reg.id AS registration_id
+      FROM events e
+      LEFT JOIN (
+        SELECT event_id, COUNT(*) as cnt 
+        FROM registrations 
+        GROUP BY event_id
+      ) r_count ON r_count.event_id = e.id
+      LEFT JOIN (
+        SELECT id, event_id 
+        FROM registrations 
+        WHERE user_id = $1
+      ) user_reg ON user_reg.event_id = e.id
+      WHERE e.date >= NOW()
+      ORDER BY e.date ASC`,
+      [userId]
+    );
+    return result.rows;
+  } else {
+    const result = await pool.query(
+      `SELECT 
+        e.id, 
+        e.title, 
+        e.description, 
+        e.date, 
+        e.location, 
+        e.capacity, 
+        e.organizer_id, 
+        e.created_at,
+        COALESCE(r_count.cnt, 0)::INTEGER AS registered_count,
+        (e.capacity - COALESCE(r_count.cnt, 0))::INTEGER AS available_places,
+        false AS is_registered,
+        NULL AS registration_id
+      FROM events e
+      LEFT JOIN (
+        SELECT event_id, COUNT(*) as cnt 
+        FROM registrations 
+        GROUP BY event_id
+      ) r_count ON r_count.event_id = e.id
+      WHERE e.date >= NOW()
+      ORDER BY e.date ASC`
+    );
+    return result.rows;
+  }
 }
 
 export async function getEventByIdForUpdate(client, eventId) {

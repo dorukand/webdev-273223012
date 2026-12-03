@@ -287,3 +287,70 @@ test('Non-existent registration cancellation returns 404', async () => {
   });
   assert.strictEqual(res.status, 404);
 });
+
+test('API correctly tracks available places upon registration and cancellation', async () => {
+  const { eventId } = await resetTestDb();
+  await pool.query('UPDATE events SET capacity = 5 WHERE id = $1', [eventId]);
+  const cookie = await login('student1@uni.edu', 'password123');
+
+  const res1 = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+  const data1 = await res1.json();
+  const event = data1.events.find(e => e.id === eventId);
+  assert.strictEqual(event.capacity, 5);
+  assert.strictEqual(event.available_places, 5);
+  assert.strictEqual(event.is_registered, false);
+
+  const regRes = await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
+    method: 'POST',
+    headers: { Cookie: cookie }
+  });
+  assert.strictEqual(regRes.status, 201);
+  const regData = await regRes.json();
+  const regId = regData.registration.id;
+
+  const res2 = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+  const data2 = await res2.json();
+  const event2 = data2.events.find(e => e.id === eventId);
+  assert.strictEqual(event2.available_places, 4);
+  assert.strictEqual(event2.is_registered, true);
+  assert.strictEqual(event2.registration_id, regId);
+
+  const cancelRes = await fetch(`${baseUrl}/api/registrations/${regId}`, {
+    method: 'DELETE',
+    headers: { Cookie: cookie }
+  });
+  assert.strictEqual(cancelRes.status, 204);
+
+  const res3 = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+  const data3 = await res3.json();
+  const event3 = data3.events.find(e => e.id === eventId);
+  assert.strictEqual(event3.available_places, 5);
+  assert.strictEqual(event3.is_registered, false);
+  assert.strictEqual(event3.registration_id, null);
+});
+
+test('Registration privacy: Student 2 does not see Student 1 registration data', async () => {
+  const { eventId } = await resetTestDb();
+  const cookie1 = await login('student1@uni.edu', 'password123');
+  const cookie2 = await login('student2@uni.edu', 'password123');
+
+  await fetch(`${baseUrl}/api/events/${eventId}/registrations`, {
+    method: 'POST',
+    headers: { Cookie: cookie1 }
+  });
+
+  const res2 = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie2 }
+  });
+  const data2 = await res2.json();
+  const eventForStudent2 = data2.events.find(e => e.id === eventId);
+
+  assert.strictEqual(eventForStudent2.is_registered, false);
+  assert.strictEqual(eventForStudent2.registration_id, null);
+});

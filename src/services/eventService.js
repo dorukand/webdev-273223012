@@ -10,8 +10,8 @@ import {
   deleteRegistration
 } from '../data/events.js';
 
-export async function listUpcomingEvents() {
-  const events = await getUpcomingEvents();
+export async function listUpcomingEvents(userId) {
+  const events = await getUpcomingEvents(userId);
   return events;
 }
 

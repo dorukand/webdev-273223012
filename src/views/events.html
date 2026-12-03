@@ -15,17 +15,38 @@
   </header>
   <main>
     <h2>Upcoming Events</h2>
+    <div id="feedback-msg" style="display: none;"></div>
     <div id="loading" class="state-msg">Loading upcoming events...</div>
     <div id="error" class="state-msg error" style="display: none;"></div>
     <div id="empty" class="state-msg" style="display: none;">No upcoming events found.</div>
     <div id="events-container" class="events-grid" style="display: none;"></div>
   </main>
   <script>
+    const loadingEl = document.getElementById('loading');
+    const errorEl = document.getElementById('error');
+    const emptyEl = document.getElementById('empty');
+    const containerEl = document.getElementById('events-container');
+    const feedbackEl = document.getElementById('feedback-msg');
+
+    function showFeedback(message, isError = false) {
+      feedbackEl.textContent = message;
+      feedbackEl.className = isError ? 'error-msg' : 'success-msg';
+      feedbackEl.style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearFeedback() {
+      feedbackEl.textContent = '';
+      feedbackEl.style.display = 'none';
+      feedbackEl.className = '';
+    }
+
     async function loadEvents() {
-      const loadingEl = document.getElementById('loading');
-      const errorEl = document.getElementById('error');
-      const emptyEl = document.getElementById('empty');
-      const containerEl = document.getElementById('events-container');
+      loadingEl.style.display = 'block';
+      errorEl.style.display = 'none';
+      emptyEl.style.display = 'none';
+      containerEl.style.display = 'none';
+      containerEl.innerHTML = '';
 
       try {
         const res = await fetch('/api/events');
@@ -42,19 +63,86 @@
         }
 
         containerEl.style.display = 'grid';
-        containerEl.innerHTML = data.events.map(ev => `
-          <div class="event-card">
-            <h3>${escapeHtml(ev.title)}</h3>
-            <p class="event-date">📅 ${new Date(ev.date).toLocaleString()}</p>
-            <p class="event-location">📍 ${escapeHtml(ev.location)}</p>
-            <p class="event-desc">${escapeHtml(ev.description || '')}</p>
-            <p class="event-capacity">Capacity: ${ev.capacity}</p>
-          </div>
-        `).join('');
+        containerEl.innerHTML = data.events.map(ev => {
+          let actionButtonHtml = '';
+          const isOrganizer = data.user && data.user.role === 'organizer';
+
+          if (!isOrganizer) {
+            if (ev.is_registered) {
+              actionButtonHtml = `<button class="action-btn" data-action="cancel" data-reg-id="${ev.registration_id}">Cancel Registration</button>`;
+            } else if (ev.available_places > 0) {
+              actionButtonHtml = `<button class="action-btn" data-action="register" data-event-id="${ev.id}">Register</button>`;
+            } else {
+              actionButtonHtml = `<button class="action-btn" disabled>Full</button>`;
+            }
+          }
+
+          return `
+            <div class="event-card" data-event-id="${ev.id}">
+              <h3>${escapeHtml(ev.title)}</h3>
+              <p class="event-date">📅 ${new Date(ev.date).toLocaleString()}</p>
+              <p class="event-location">📍 ${escapeHtml(ev.location)}</p>
+              <p class="event-desc">${escapeHtml(ev.description || '')}</p>
+              <p class="event-capacity">Capacity: ${ev.capacity} | Available places: ${ev.available_places}</p>
+              <div class="event-actions">
+                ${actionButtonHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
       } catch (err) {
         loadingEl.style.display = 'none';
         errorEl.textContent = 'Failed to load events. Please try again later.';
         errorEl.style.display = 'block';
+      }
+    }
+
+    async function handleAction(e) {
+      const btn = e.target.closest('.action-btn');
+      if (!btn || btn.disabled) return;
+
+      const action = btn.getAttribute('data-action');
+      clearFeedback();
+
+      const allButtons = document.querySelectorAll('.action-btn');
+      allButtons.forEach(b => b.disabled = true);
+
+      try {
+        if (action === 'register') {
+          const eventId = btn.getAttribute('data-event-id');
+          btn.textContent = 'Registering...';
+          const res = await fetch(`/api/events/${eventId}/registrations`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            showFeedback('Successfully registered for the event!');
+            await loadEvents();
+          } else {
+            showFeedback(data.error || 'Failed to register for the event.', true);
+            await loadEvents();
+          }
+        } else if (action === 'cancel') {
+          const regId = btn.getAttribute('data-reg-id');
+          btn.textContent = 'Canceling...';
+          const res = await fetch(`/api/registrations/${regId}`, {
+            method: 'DELETE'
+          });
+
+          if (res.status === 204) {
+            showFeedback('Registration cancelled successfully.');
+            await loadEvents();
+          } else {
+            const data = await res.json().catch(() => ({}));
+            showFeedback(data.error || 'Failed to cancel registration.', true);
+            await loadEvents();
+          }
+        }
+      } catch (err) {
+        showFeedback('An unexpected error occurred. Please try again.', true);
+        await loadEvents();
       }
     }
 
@@ -68,6 +156,8 @@
       await fetch('/api/logout', { method: 'POST' });
       window.location.href = '/login';
     });
+
+    document.getElementById('events-container').addEventListener('click', handleAction);
 
     loadEvents();
   </script>

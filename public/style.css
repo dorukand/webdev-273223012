@@ -95,6 +95,19 @@ button:hover {
   margin-bottom: 1rem;
 }
 
+.success-msg {
+  color: #166534;
+  background-color: #dcfce7;
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+button:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+}
+
 .events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

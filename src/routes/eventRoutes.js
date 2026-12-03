@@ -33,8 +33,8 @@ router.get('/events', requireAuth, (req, res) => {
 
 router.get('/api/events', requireAuth, async (req, res) => {
   try {
-    const events = await listUpcomingEvents();
-    res.json({ success: true, events });
+    const events = await listUpcomingEvents(req.session.userId);
+    res.json({ success: true, events, user: { role: req.session.userRole } });
   } catch (err) {
     res.status(500).json({ success: false, error: 'Internal Server Error' });
   }

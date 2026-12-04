@@ -53,7 +53,7 @@ export async function generateEventDescription(inputData, customClient = null) {
     const data = await Promise.race([responsePromise, timeoutPromise]);
 
     const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    
+
     if (typeof generatedText === 'string' && generatedText.trim().length >= 5 && generatedText.trim().length <= 2000) {
       return generatedText.trim();
     }

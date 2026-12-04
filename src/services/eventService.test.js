@@ -24,7 +24,7 @@ async function checkTestDatabase() {
 async function resetTestDb() {
   await checkTestDatabase();
   await pool.query('TRUNCATE registrations, events, users RESTART IDENTITY CASCADE;');
-  
+
   const studentRes = await pool.query(
     'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id',
     ['student1@uni.edu', 'hash', 'student']

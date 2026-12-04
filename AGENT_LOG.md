@@ -59,3 +59,71 @@
 - I rejected the request.
 - The request was cancelled.
 - Result: The permission checkpoint worked correctly.
+
+### Implementation results
+
+- Added and verified a new database migration.
+- Implemented registration and cancellation with database locking.
+- Added REST endpoints and authorization checks.
+- Implemented frontend registration and cancellation.
+- Added AI description generation with timeout and fallback.
+- Added three authenticated MCP project tools.
+- Implemented organizer event creation.
+- Completed the architecture note and traceability table.
+- Created eight separate implementation commits.
+
+### Verification results
+
+- Automated tests: 35/35 passed.
+- Exercise 3 checker: 18/18 passed.
+- Exercise 1 MCP checker: 12/12 passed.
+- Manually verified registration, cancellation and event creation.
+- Verified AI description fallback in the browser.
+
+### Test failure verification
+
+I temporarily disabled the event capacity check.
+Two tests failed because the application allowed
+registration for a full event.
+
+Results before restoring the rule: 33 passed, 2 failed.
+Results after restoring the rule: 35 passed, 0 failed.
+
+### Manual API verification
+
+- Unauthenticated registration: HTTP 401.
+- Successful registration: HTTP 201.
+- Duplicate registration: HTTP 409.
+- Organizer cancelling a registration: HTTP 403.
+- Unauthenticated cancellation: HTTP 401.
+- Owner cancelling a registration: HTTP 204.
+
+Ownership between two students was verified
+through automated API tests.
+
+### Problems encountered
+
+- Gemini API authentication and quota problems.
+- Some agent sessions stopped responding.
+- Some session statistics could not be collected.
+- Continued several implementation steps manually
+  with ChatGPT guidance.
+
+## What the agent did that I did not ask for
+
+- The agent initially proposed a redundant database
+  index. I removed it from the plan.
+- The agent initially placed transaction handling
+  in the service layer. This was moved to the data layer.
+- The agent proposed converting database values in
+  the tests. I corrected the database query instead.
+- The agent proposed global model-client injection.
+  I requested application-level injection instead.
+
+### Known limitations
+
+- The live AI provider was not tested.
+- AI behavior was verified using fake clients
+  and the deterministic fallback.
+- The model suggestion authorization check remains
+  in the HTTP layer.

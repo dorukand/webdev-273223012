@@ -8,7 +8,8 @@ import {
   insertRegistration,
   getRegistrationById,
   deleteRegistration,
-  getMyRegistrations
+  getMyRegistrations,
+  insertEvent
 } from '../data/events.js';
 import { generateEventDescription } from './modelClient.js';
 
@@ -107,5 +108,39 @@ export async function listMyRegistrations(userId) {
     }
 
     return await getMyRegistrations(client, userId);
+  });
+}
+export async function createEvent(userId, event) {
+  return withTransaction(async (client) => {
+    const user = await getUserById(client, userId);
+
+    if (!user || user.role !== 'organizer') {
+      const err = new Error('Only organizers can create events');
+      err.code = 'FORBIDDEN_ROLE';
+      throw err;
+    }
+
+    if (
+      typeof event.title !== 'string' ||
+      !event.title.trim() ||
+      event.title.length > 150 ||
+      typeof event.location !== 'string' ||
+      !event.location.trim() ||
+      event.location.length > 150 ||
+      typeof event.description !== 'string' ||
+      event.description.length > 2000 ||
+      typeof event.date !== 'string' ||
+      !Number.isFinite(Date.parse(event.date)) ||
+      Date.parse(event.date) <= Date.now() ||
+      !Number.isInteger(event.capacity) ||
+      event.capacity < 1 ||
+      event.capacity > 2147483647
+    ) {
+      const err = new Error('Invalid event details');
+      err.code = 'INVALID_EVENT';
+      throw err;
+    }
+
+    return await insertEvent(client, userId, event);
   });
 }

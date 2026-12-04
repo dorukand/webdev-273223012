@@ -38,6 +38,14 @@
     <label for="suggested-description">Event Description</label>
     <textarea id="suggested-description"
               rows="5" maxlength="2000"></textarea>
+              <label for="event-date">Event Date</label>
+<input id="event-date" type="datetime-local">
+
+<label for="event-capacity">Capacity</label>
+<input id="event-capacity" type="number" min="1" max="2147483647" value="20">
+
+<button id="create-event-btn" type="button">Create Event</button>
+<p id="create-status" role="status"></p>
   </form>
 </section>
     <h2>Upcoming Events</h2>
@@ -219,6 +227,48 @@
     status.textContent = 'Description ready. You can edit it.';
   } catch (err) {
     status.textContent = err.message + '. You can enter a description manually.';
+  } finally {
+    btn.disabled = false;
+  }
+});
+document.getElementById('create-event-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('create-event-btn');
+  const status = document.getElementById('create-status');
+
+  btn.disabled = true;
+  status.textContent = 'Creating event...';
+
+  try {
+    const date = document.getElementById('event-date').value;
+
+    if (!date) {
+      throw new Error('Please select an event date');
+    }
+
+    const res = await fetch('/api/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('event-title').value.trim(),
+        location: document.getElementById('event-location').value.trim(),
+        description: document.getElementById('suggested-description').value.trim(),
+        date: new Date(date).toISOString(),
+        capacity: Number(document.getElementById('event-capacity').value)
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Failed to create event');
+    }
+
+    status.textContent = 'Event created successfully!';
+    document.getElementById('suggest-form').reset();
+    await loadEvents();
+
+  } catch (err) {
+    status.textContent = err.message;
   } finally {
     btn.disabled = false;
   }

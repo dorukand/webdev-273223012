@@ -145,3 +145,21 @@ export async function getMyRegistrations(client, userId) {
 
   return result.rows;
 }
+export async function insertEvent(client, organizerId, event) {
+  const result = await client.query(
+    `INSERT INTO events
+      (title, description, date, location, capacity, organizer_id)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, title, description, date, location, capacity, organizer_id`,
+    [
+      event.title,
+      event.description,
+      event.date,
+      event.location,
+      event.capacity,
+      organizerId
+    ]
+  );
+
+  return result.rows[0];
+}

@@ -56,6 +56,35 @@ Club events.
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
+### Registration request flow
+
+1. The student clicks Register in src/views/events.html.
+2. The frontend sends a POST request to
+   /api/events/:id/registrations.
+3. src/routes/eventRoutes.js checks authentication
+   and calls registerForEvent.
+4. src/services/eventService.js checks the student role,
+   duplicate registration and available capacity.
+5. src/data/events.js uses a database transaction
+   and locks the event row before inserting the registration.
+6. src/db/db.js provides the PostgreSQL connection.
+7. The API returns HTTP 201 and the registration data.
+8. The frontend shows a confirmation message
+   and refreshes the available places.
+
+### MCP integration
+
+The register_event tool in mcp-server/server.js
+calls the same registerForEvent service function.
+This means the REST API and MCP use the same
+business rules.
+
+### Architecture limitation
+
+The model suggestion route checks the organizer role
+directly in the HTTP layer instead of the service layer.
+This could be moved into the service layer in the future
+to make authorization more consistent.
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
@@ -87,22 +116,22 @@ Club events.
 ## Traceability
 | Criterion | Test |
 | --- | --- |
-| AC-1 | |
-| AC-2 | |
-| AC-3 | |
-| AC-4 | |
-| AC-5 | |
-| AC-6 | |
-| AC-7 | |
-| AC-8 | |
-| AC-9 | |
-| AC-10 | |
-| AC-11 | |
-| AC-12 | |
-| AC-13 | |
-| AC-14 | |
-| AC-15 | |
-| AC-16 | |
+| AC-1 | Student sees upcoming event title, date and location |
+| AC-2 | Successful registration response with 201 |
+| AC-3 | Full event returns 409 and leaves data unchanged |
+| AC-4 | API tracks available places after registration and cancellation |
+| AC-5 | Organizer creates an event and sees it in the events list |
+| AC-6 | Student cannot create an event and receives 403 |
+| AC-7 | Duplicate registration returns 409 |
+| AC-8 | Incorrect password is rejected |
+| AC-9 | Visitor opening events is redirected to login |
+| AC-10 | Seeded student sees seeded upcoming events |
+| AC-11 | Deleted event disappears from events list |
+| AC-12 | Successful registration response with 201 |
+| AC-13 | Full event returns 409 and leaves data unchanged |
+| AC-14 | Student cancels own registration and receives 204 |
+| AC-15 | Cancelling another student's registration returns 403 |
+| AC-16 | Unauthenticated registration and cancellation return 401 |
 
 ## Spec vs result
 

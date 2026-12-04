@@ -1,5 +1,5 @@
 import express from 'express';
-import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription } from '../services/eventService.js';
+import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription, createEvent } from '../services/eventService.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -109,5 +109,33 @@ router.post('/api/events/suggest-description', requireAuth, async (req, res) => 
     res.status(500).json({ success: false, error: 'Failed to generate description' });
   }
 });
+router.post('/api/events', requireAuth, async (req, res) => {
+  try {
+    const event = await createEvent(
+      req.session.userId,
+      req.body || {}
+    );
 
+    res.status(201).json({ success: true, event });
+  } catch (err) {
+    if (err.code === 'FORBIDDEN_ROLE') {
+      return res.status(403).json({
+        success: false,
+        error: err.message
+      });
+    }
+
+    if (err.code === 'INVALID_EVENT') {
+      return res.status(400).json({
+        success: false,
+        error: err.message
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: 'Internal Server Error'
+    });
+  }
+});
 export default router;

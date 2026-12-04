@@ -118,7 +118,7 @@ test('Invalid ID formats and out-of-range IDs return 400', async () => {
   }
 });
 
-test('AC-12: Signed-in student registers successfully and receives 201', async () => {
+test('AC-2 / AC-12: Signed-in student receives successful registration response with 201', async () => {
   const { eventId } = await resetTestDb();
   const cookie = await login('student1@uni.edu', 'password123');
 
@@ -155,7 +155,7 @@ test('AC-7 / Duplicate registration: Student registering twice receives 409 and 
   assert.strictEqual(countAfter, countBefore);
 });
 
-test('AC-13: Student registering for full event receives 409 and leaves data unchanged', async () => {
+test('AC-3 / AC-13: Student registering for full event receives 409 and leaves data unchanged', async () => {
   const { eventId } = await resetTestDb();
   await pool.query('UPDATE events SET capacity = 1 WHERE id = $1', [eventId]);
 
@@ -288,7 +288,7 @@ test('Non-existent registration cancellation returns 404', async () => {
   assert.strictEqual(res.status, 404);
 });
 
-test('API correctly tracks available places upon registration and cancellation', async () => {
+test('AC-4: API correctly tracks available places upon registration and cancellation', async () => {
   const { eventId } = await resetTestDb();
   await pool.query('UPDATE events SET capacity = 5 WHERE id = $1', [eventId]);
   const cookie = await login('student1@uni.edu', 'password123');
@@ -423,4 +423,160 @@ test('Organizer POST /api/events/suggest-description returns suggested descripti
   } finally {
     app.locals.customModelClient = undefined;
   }
+});
+test('AC-1: Student sees upcoming event title, date and location', async () => {
+  const { eventId } = await resetTestDb();
+  const cookie = await login('student1@uni.edu', 'password123');
+
+  const res = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+
+  assert.strictEqual(res.status, 200);
+
+  const data = await res.json();
+  const event = data.events.find(e => e.id === eventId);
+
+  assert.ok(event);
+  assert.strictEqual(event.title, 'Test Event');
+  assert.strictEqual(event.location, 'Location');
+  assert.ok(new Date(event.date).getTime() > Date.now());
+});
+
+test('AC-8: Incorrect password is rejected', async () => {
+  await resetTestDb();
+
+  const res = await fetch(`${baseUrl}/api/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'student1@uni.edu',
+      password: 'wrongpassword'
+    })
+  });
+
+  assert.strictEqual(res.status, 401);
+
+  const data = await res.json();
+  assert.strictEqual(data.success, false);
+  assert.strictEqual(data.error, 'Invalid email or password');
+
+  const cookie = res.headers.get('set-cookie');
+
+  const page = await fetch(`${baseUrl}/events`, {
+    redirect: 'manual',
+    headers: cookie ? { Cookie: cookie } : {}
+  });
+
+  assert.strictEqual(page.status, 302);
+  assert.strictEqual(page.headers.get('location'), '/login');
+});
+
+test('AC-9: Visitor opening events is redirected to login', async () => {
+  const res = await fetch(`${baseUrl}/events`, {
+    redirect: 'manual'
+  });
+
+  assert.strictEqual(res.status, 302);
+  assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('AC-10: Seeded student sees seeded upcoming events', async () => {
+  const { eventId } = await resetTestDb();
+  const cookie = await login('student1@uni.edu', 'password123');
+
+  const res = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+
+  assert.strictEqual(res.status, 200);
+
+  const data = await res.json();
+  assert.ok(data.events.some(e => e.id === eventId));
+});
+
+test('AC-11: Deleted event disappears from events list', async () => {
+  const { eventId } = await resetTestDb();
+  const cookie = await login('student1@uni.edu', 'password123');
+
+  const before = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+
+  assert.strictEqual(before.status, 200);
+  const beforeData = await before.json();
+  assert.ok(beforeData.events.some(e => e.id === eventId));
+
+  await checkTestDatabase();
+  await pool.query('DELETE FROM events WHERE id = $1', [eventId]);
+
+  const after = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+
+  assert.strictEqual(after.status, 200);
+  const afterData = await after.json();
+  assert.ok(!afterData.events.some(e => e.id === eventId));
+});
+test('AC-5: Organizer creates an event and sees it in the events list', async () => {
+  const { organizerId } = await resetTestDb();
+  const cookie = await login('organizer@uni.edu', 'password123');
+
+  const res = await fetch(`${baseUrl}/api/events`, {
+    method: 'POST',
+    headers: {
+      Cookie: cookie,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      title: 'AI Workshop',
+      description: 'Introduction to AI',
+      location: 'Computer Lab',
+      date: new Date(Date.now() + 86400000).toISOString(),
+      capacity: 20
+    })
+  });
+
+  assert.strictEqual(res.status, 201);
+
+  const data = await res.json();
+  assert.strictEqual(data.success, true);
+  assert.strictEqual(data.event.title, 'AI Workshop');
+  assert.strictEqual(data.event.organizer_id, organizerId);
+
+  const listRes = await fetch(`${baseUrl}/api/events`, {
+    headers: { Cookie: cookie }
+  });
+
+  assert.strictEqual(listRes.status, 200);
+
+  const listData = await listRes.json();
+  assert.ok(listData.events.some(e => e.id === data.event.id));
+});
+
+test('AC-6: Student cannot create an event and receives 403', async () => {
+  await resetTestDb();
+  const cookie = await login('student1@uni.edu', 'password123');
+
+  const before = await pool.query('SELECT COUNT(*) FROM events');
+
+  const res = await fetch(`${baseUrl}/api/events`, {
+    method: 'POST',
+    headers: {
+      Cookie: cookie,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      title: 'Unauthorized Event',
+      description: 'Test description',
+      location: 'Campus',
+      date: new Date(Date.now() + 86400000).toISOString(),
+      capacity: 20
+    })
+  });
+
+  assert.strictEqual(res.status, 403);
+
+  const after = await pool.query('SELECT COUNT(*) FROM events');
+  assert.strictEqual(after.rows[0].count, before.rows[0].count);
 });

@@ -7,7 +7,8 @@ import {
   getRegistrationByUserAndEvent,
   insertRegistration,
   getRegistrationById,
-  deleteRegistration
+  deleteRegistration,
+  getMyRegistrations
 } from '../data/events.js';
 import { generateEventDescription } from './modelClient.js';
 
@@ -87,5 +88,24 @@ export async function cancelRegistration(userId, registrationId) {
     }
 
     await deleteRegistration(client, registrationId);
+  });
+}
+export async function listMyRegistrations(userId) {
+  return withTransaction(async (client) => {
+    const user = await getUserById(client, userId);
+
+    if (!user) {
+      const err = new Error('User not found');
+      err.code = 'USER_NOT_FOUND';
+      throw err;
+    }
+
+    if (user.role !== 'student') {
+      const err = new Error('Only students can view their registrations');
+      err.code = 'FORBIDDEN_ROLE';
+      throw err;
+    }
+
+    return await getMyRegistrations(client, userId);
   });
 }

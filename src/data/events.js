@@ -18,14 +18,14 @@ export async function withTransaction(callback) {
 export async function getUpcomingEvents(userId) {
   if (userId) {
     const result = await pool.query(
-      `SELECT 
-        e.id, 
-        e.title, 
-        e.description, 
-        e.date, 
-        e.location, 
-        e.capacity, 
-        e.organizer_id, 
+      `SELECT
+        e.id,
+        e.title,
+        e.description,
+        e.date,
+        e.location,
+        e.capacity,
+        e.organizer_id,
         e.created_at,
         COALESCE(r_count.cnt, 0)::INTEGER AS registered_count,
         (e.capacity - COALESCE(r_count.cnt, 0))::INTEGER AS available_places,
@@ -33,13 +33,13 @@ export async function getUpcomingEvents(userId) {
         user_reg.id AS registration_id
       FROM events e
       LEFT JOIN (
-        SELECT event_id, COUNT(*) as cnt 
-        FROM registrations 
+        SELECT event_id, COUNT(*) as cnt
+        FROM registrations
         GROUP BY event_id
       ) r_count ON r_count.event_id = e.id
       LEFT JOIN (
-        SELECT id, event_id 
-        FROM registrations 
+        SELECT id, event_id
+        FROM registrations
         WHERE user_id = $1
       ) user_reg ON user_reg.event_id = e.id
       WHERE e.date >= NOW()
@@ -49,14 +49,14 @@ export async function getUpcomingEvents(userId) {
     return result.rows;
   } else {
     const result = await pool.query(
-      `SELECT 
-        e.id, 
-        e.title, 
-        e.description, 
-        e.date, 
-        e.location, 
-        e.capacity, 
-        e.organizer_id, 
+      `SELECT
+        e.id,
+        e.title,
+        e.description,
+        e.date,
+        e.location,
+        e.capacity,
+        e.organizer_id,
         e.created_at,
         COALESCE(r_count.cnt, 0)::INTEGER AS registered_count,
         (e.capacity - COALESCE(r_count.cnt, 0))::INTEGER AS available_places,
@@ -64,8 +64,8 @@ export async function getUpcomingEvents(userId) {
         NULL AS registration_id
       FROM events e
       LEFT JOIN (
-        SELECT event_id, COUNT(*) as cnt 
-        FROM registrations 
+        SELECT event_id, COUNT(*) as cnt
+        FROM registrations
         GROUP BY event_id
       ) r_count ON r_count.event_id = e.id
       WHERE e.date >= NOW()
@@ -128,4 +128,20 @@ export async function deleteRegistration(client, registrationId) {
     'DELETE FROM registrations WHERE id = $1',
     [registrationId]
   );
+}
+export async function getMyRegistrations(client, userId) {
+  const result = await client.query(
+    `SELECT r.id AS registration_id,
+            e.id AS event_id,
+            e.title,
+            e.date,
+            e.location
+     FROM registrations r
+     JOIN events e ON e.id = r.event_id
+     WHERE r.user_id = $1
+     ORDER BY e.date ASC`,
+    [userId]
+  );
+
+  return result.rows;
 }

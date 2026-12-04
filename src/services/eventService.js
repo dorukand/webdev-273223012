@@ -9,10 +9,15 @@ import {
   getRegistrationById,
   deleteRegistration
 } from '../data/events.js';
+import { generateEventDescription } from './modelClient.js';
 
 export async function listUpcomingEvents(userId) {
   const events = await getUpcomingEvents(userId);
   return events;
+}
+
+export async function suggestEventDescription(inputData, customClient) {
+  return await generateEventDescription(inputData, customClient);
 }
 
 export async function registerForEvent(userId, eventId) {

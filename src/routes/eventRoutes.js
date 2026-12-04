@@ -1,5 +1,5 @@
 import express from 'express';
-import { listUpcomingEvents, registerForEvent, cancelRegistration } from '../services/eventService.js';
+import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription } from '../services/eventService.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -76,6 +76,37 @@ router.delete('/api/registrations/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ success: false, error: err.message });
     }
     res.status(500).json({ success: false, error: 'Internal Server Error' });
+  }
+});
+
+router.post('/api/events/suggest-description', requireAuth, async (req, res) => {
+  if (req.session.userRole !== 'organizer') {
+    return res.status(403).json({ success: false, error: 'Only organizers can suggest event descriptions' });
+  }
+
+  const { title, location, notes } = req.body || {};
+ if (
+  typeof title !== 'string' ||
+  !title.trim() ||
+  title.length > 150 ||
+  typeof location !== 'string' ||
+  !location.trim() ||
+  location.length > 150 ||
+  (notes !== undefined &&
+    (typeof notes !== 'string' || notes.length > 500))
+) {
+  return res.status(400).json({
+    success: false,
+    error: 'Invalid title, location or notes'
+  });
+}
+
+  try {
+    const customClient = req.app.locals.customModelClient;
+    const description = await suggestEventDescription({ title, location, notes }, customClient);
+    res.json({ success: true, description });
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to generate description' });
   }
 });
 

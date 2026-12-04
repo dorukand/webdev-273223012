@@ -354,3 +354,73 @@ test('Registration privacy: Student 2 does not see Student 1 registration data',
   assert.strictEqual(eventForStudent2.is_registered, false);
   assert.strictEqual(eventForStudent2.registration_id, null);
 });
+
+test('Unauthenticated POST /api/events/suggest-description returns 401', async () => {
+  await resetTestDb();
+  const res = await fetch(`${baseUrl}/api/events/suggest-description`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'AI Talk', location: 'Hall A' })
+  });
+  assert.strictEqual(res.status, 401);
+});
+
+test('Student POST /api/events/suggest-description returns 403', async () => {
+  await resetTestDb();
+  const studentCookie = await login('student1@uni.edu', 'password123');
+  const res = await fetch(`${baseUrl}/api/events/suggest-description`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: studentCookie
+    },
+    body: JSON.stringify({ title: 'AI Talk', location: 'Hall A' })
+  });
+  assert.strictEqual(res.status, 403);
+});
+
+test('Organizer POST /api/events/suggest-description with invalid input returns 400', async () => {
+  await resetTestDb();
+  const organizerCookie = await login('organizer@uni.edu', 'password123');
+  const res = await fetch(`${baseUrl}/api/events/suggest-description`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: organizerCookie
+    },
+    body: JSON.stringify({ title: '', location: '' })
+  });
+  assert.strictEqual(res.status, 400);
+});
+
+test('Organizer POST /api/events/suggest-description returns suggested description using fake model client', async () => {
+  await resetTestDb();
+  const organizerCookie = await login('organizer@uni.edu', 'password123');
+
+  app.locals.customModelClient = async () => ({
+    candidates: [
+      {
+        content: {
+          parts: [{ text: 'This is an AI generated description for our club event.' }]
+        }
+      }
+    ]
+  });
+
+  try {
+    const res = await fetch(`${baseUrl}/api/events/suggest-description`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: organizerCookie
+      },
+      body: JSON.stringify({ title: 'AI Workshop', location: 'Lab 1', notes: 'Bring laptop' })
+    });
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.success, true);
+    assert.strictEqual(data.description, 'This is an AI generated description for our club event.');
+  } finally {
+    app.locals.customModelClient = undefined;
+  }
+});

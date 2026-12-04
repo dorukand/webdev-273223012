@@ -14,6 +14,32 @@
     </nav>
   </header>
   <main>
+    <section id="organizer-panel" style="display: none;">
+  <h2>AI Event Description Generator</h2>
+
+  <form id="suggest-form">
+    <label for="event-title">Event Title</label>
+    <input id="event-title" type="text"
+           maxlength="150" required>
+
+    <label for="event-location">Location</label>
+    <input id="event-location" type="text"
+           maxlength="150" required>
+
+    <label for="event-notes">Notes</label>
+    <textarea id="event-notes" maxlength="500"></textarea>
+
+    <button id="suggest-btn" type="submit">
+      Suggest Description
+    </button>
+
+    <p id="suggest-status" role="status"></p>
+
+    <label for="suggested-description">Event Description</label>
+    <textarea id="suggested-description"
+              rows="5" maxlength="2000"></textarea>
+  </form>
+</section>
     <h2>Upcoming Events</h2>
     <div id="feedback-msg" style="display: none;"></div>
     <div id="loading" class="state-msg">Loading upcoming events...</div>
@@ -55,6 +81,8 @@
           return;
         }
         const data = await res.json();
+        document.getElementById('organizer-panel').style.display =
+          data.user?.role === 'organizer' ? 'block' : 'none';
         loadingEl.style.display = 'none';
 
         if (!data.success || !data.events || data.events.length === 0) {
@@ -147,7 +175,7 @@
     }
 
     function escapeHtml(str) {
-      return (str || '').replace(/[&<>'"]/g, 
+      return (str || '').replace(/[&<>'"]/g,
         tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
       );
     }
@@ -159,6 +187,42 @@
 
     document.getElementById('events-container').addEventListener('click', handleAction);
 
+    document.getElementById('suggest-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const btn = document.getElementById('suggest-btn');
+  const status = document.getElementById('suggest-status');
+
+  btn.disabled = true;
+  status.textContent = 'Generating description...';
+
+  try {
+    const res = await fetch('/api/events/suggest-description', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('event-title').value.trim(),
+        location: document.getElementById('event-location').value.trim(),
+        notes: document.getElementById('event-notes').value.trim()
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Generation failed');
+    }
+
+    document.getElementById('suggested-description').value =
+      data.description;
+
+    status.textContent = 'Description ready. You can edit it.';
+  } catch (err) {
+    status.textContent = err.message + '. You can enter a description manually.';
+  } finally {
+    btn.disabled = false;
+  }
+});
     loadEvents();
   </script>
 </body>

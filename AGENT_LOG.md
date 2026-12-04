@@ -127,3 +127,12 @@ through automated API tests.
   and the deterministic fallback.
 - The model suggestion authorization check remains
   in the HTTP layer.
+
+  ### CI configuration fix
+
+- GitHub Actions failed because DATABASE_URL was missing.
+- I approved the CI configuration changes.
+- Added an isolated PostgreSQL test database.
+- Added migrations before tests and coverage.
+- Preserved all existing coverage thresholds.
+- No production credentials were exposed.

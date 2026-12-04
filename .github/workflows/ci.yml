@@ -9,6 +9,23 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: club_events_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/club_events_test
+      SESSION_SECRET: ci-test-session-secret
     steps:
       - uses: actions/checkout@v4
 
@@ -23,6 +40,7 @@ jobs:
         if: hashFiles('package.json') != ''
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run db:migrate
           npm test
 
       - name: Set up Python
@@ -68,6 +86,23 @@ jobs:
   # cannot find the code somebody looked at badly.
   coverage:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: club_events_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:ci_test_password@localhost:5432/club_events_test
+      SESSION_SECRET: ci-test-session-secret
     steps:
       - uses: actions/checkout@v4
 
@@ -81,14 +116,14 @@ jobs:
         if: hashFiles('package.json') != ''
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
-          # Your own script wins, if you have one: a project on Vitest or Jest is not wrong.
+          npm run db:migrate
           if node -e "process.exit(require('./package.json').scripts?.coverage ? 0 : 1)"; then
             npm run coverage
           else
-            node --test --experimental-test-coverage \
+            node --test --test-concurrency=1 --experimental-test-coverage \
               --test-coverage-include='src/services/**' --test-coverage-exclude='test/**' \
               --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100
-            node --test --experimental-test-coverage \
+            node --test --test-concurrency=1 --experimental-test-coverage \
               --test-coverage-include='src/**' --test-coverage-exclude='test/**' \
               --test-coverage-lines=80
           fi

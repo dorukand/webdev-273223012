@@ -219,7 +219,7 @@ test('Model client uses default fetch client with default model name (MODEL_NAME
   }
 });
 
-test.skip('Model client default fetch client throws error when res.ok is false', async () => {
+test('Model client default fetch client throws error when res.ok is false', async () => {
   const oldKey = process.env.GEMINI_API_KEY;
   process.env.GEMINI_API_KEY = 'test-key';
   const originalFetch = global.fetch;

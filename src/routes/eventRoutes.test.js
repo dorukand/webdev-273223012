@@ -5,6 +5,8 @@ import bcrypt from 'bcrypt';
 
 dotenv.config();
 
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret';
+
 // Ensure test database is used
 const url = new URL(process.env.DATABASE_URL);
 url.pathname = '/club_events_test';

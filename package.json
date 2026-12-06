@@ -11,7 +11,8 @@
     "mcp": "node mcp-server/server.js",
     "db:migrate": "node src/db/migrate.js",
     "db:seed": "node src/db/seed.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='src/services/**' --test-coverage-exclude='src/**/*.test.js' --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 && node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/**/*.test.js' --test-coverage-lines=80"
   },
   "repository": {
     "type": "git",

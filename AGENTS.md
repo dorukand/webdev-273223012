@@ -12,7 +12,7 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 - Install: `npm install`
 - Run: `npm start`
 - Test: `npm test`
-- Coverage: Not configured yet.
+- Coverage: `npm run coverage`
 - MCP server: `npm run --silent mcp`
 
 ## Conventions

@@ -12,8 +12,10 @@ export async function generateEventDescription(inputData, customClient = null) {
     return fallbackDescription;
   }
 
+  const modelName = process.env.MODEL_NAME || 'gemini-2.5-flash';
+
   const clientToUse = customClient || (async (body, signal) => {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -40,6 +42,7 @@ export async function generateEventDescription(inputData, customClient = null) {
     if (timer.unref) timer.unref();
   });
 
+  let result;
   try {
     const requestBody = {
       contents: [
@@ -55,13 +58,14 @@ export async function generateEventDescription(inputData, customClient = null) {
     const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
 
     if (typeof generatedText === 'string' && generatedText.trim().length >= 5 && generatedText.trim().length <= 2000) {
-      return generatedText.trim();
+      result = generatedText.trim();
+    } else {
+      result = fallbackDescription;
     }
-
-    return fallbackDescription;
   } catch (err) {
-    return fallbackDescription;
+    result = fallbackDescription;
   } finally {
     clearTimeout(timer);
   }
+  return result;
 }

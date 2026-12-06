@@ -11,7 +11,13 @@ process.env.DATABASE_URL = url.toString();
 
 // Dynamic imports after setting DATABASE_URL
 const { default: pool } = await import('../db/db.js');
-const { registerForEvent, cancelRegistration } = await import('./eventService.js');
+const {
+  registerForEvent,
+  cancelRegistration,
+  listUpcomingEvents,
+  listMyRegistrations,
+  createEvent
+} = await import('./eventService.js');
 
 async function checkTestDatabase() {
   const dbRes = await pool.query('SELECT current_database()');
@@ -40,7 +46,7 @@ async function resetTestDb() {
 
   const eventRes = await pool.query(
     'INSERT INTO events (title, description, date, location, capacity, organizer_id) VALUES ($1, $2, NOW() + INTERVAL \'1 day\', $3, $4, $5) RETURNING id',
-    ['Test Event', 'Desc', 'Location', 1, organizerRes.rows[0].id]
+    ['Test Event', 'Desc', 'Location', 10, organizerRes.rows[0].id]
   );
 
   return {
@@ -61,6 +67,9 @@ test('AC-12: A signed-in student can register for an available event', async () 
 
 test('AC-13: A student who tries to register for a full event receives EVENT_FULL error and no registration is created', async () => {
   const { studentId, student2Id, eventId } = await resetTestDb();
+  // Update event capacity to 1 for full test
+  await pool.query('UPDATE events SET capacity = 1 WHERE id = $1', [eventId]);
+
   // Student 1 registers (fills capacity 1)
   await registerForEvent(studentId, eventId);
 
@@ -139,6 +148,163 @@ test('AC-15: A student who tries to cancel another student\'s registration recei
   const countAfterRes = await pool.query('SELECT COUNT(*) FROM registrations WHERE id = $1', [registration.id]);
   const countAfter = parseInt(countAfterRes.rows[0].count, 10);
   assert.strictEqual(countAfter, countBefore);
+});
+
+test('listUpcomingEvents returns upcoming events', async () => {
+  const { studentId } = await resetTestDb();
+  const events = await listUpcomingEvents(studentId);
+  assert.ok(Array.isArray(events));
+  assert.strictEqual(events.length, 1);
+});
+
+test('registerForEvent handles user not found, forbidden role, and event not found', async () => {
+  const { studentId, organizerId, eventId } = await resetTestDb();
+
+  // User not found
+  await assert.rejects(
+    async () => await registerForEvent(999999, eventId),
+    (err) => {
+      assert.strictEqual(err.code, 'USER_NOT_FOUND');
+      return true;
+    }
+  );
+
+  // Forbidden role (organizer trying to register)
+  await assert.rejects(
+    async () => await registerForEvent(organizerId, eventId),
+    (err) => {
+      assert.strictEqual(err.code, 'FORBIDDEN_ROLE');
+      return true;
+    }
+  );
+
+  // Event not found
+  await assert.rejects(
+    async () => await registerForEvent(studentId, 999999),
+    (err) => {
+      assert.strictEqual(err.code, 'EVENT_NOT_FOUND');
+      return true;
+    }
+  );
+});
+
+test('cancelRegistration handles user not found, forbidden role, and registration not found', async () => {
+  const { studentId, organizerId, eventId } = await resetTestDb();
+  const reg = await registerForEvent(studentId, eventId);
+
+  // User not found
+  await assert.rejects(
+    async () => await cancelRegistration(999999, reg.id),
+    (err) => {
+      assert.strictEqual(err.code, 'USER_NOT_FOUND');
+      return true;
+    }
+  );
+
+  // Forbidden role
+  await assert.rejects(
+    async () => await cancelRegistration(organizerId, reg.id),
+    (err) => {
+      assert.strictEqual(err.code, 'FORBIDDEN_ROLE');
+      return true;
+    }
+  );
+
+  // Registration not found
+  await assert.rejects(
+    async () => await cancelRegistration(studentId, 999999),
+    (err) => {
+      assert.strictEqual(err.code, 'REGISTRATION_NOT_FOUND');
+      return true;
+    }
+  );
+});
+
+test('listMyRegistrations handles user not found, forbidden role, and success', async () => {
+  const { studentId, organizerId, eventId } = await resetTestDb();
+  await registerForEvent(studentId, eventId);
+
+  // User not found
+  await assert.rejects(
+    async () => await listMyRegistrations(999999),
+    (err) => {
+      assert.strictEqual(err.code, 'USER_NOT_FOUND');
+      return true;
+    }
+  );
+
+  // Forbidden role
+  await assert.rejects(
+    async () => await listMyRegistrations(organizerId),
+    (err) => {
+      assert.strictEqual(err.code, 'FORBIDDEN_ROLE');
+      return true;
+    }
+  );
+
+  // Success
+  const regs = await listMyRegistrations(studentId);
+  assert.ok(Array.isArray(regs));
+  assert.strictEqual(regs.length, 1);
+});
+
+test('createEvent handles forbidden role and invalid event details validation', async () => {
+  const { studentId, organizerId } = await resetTestDb();
+
+  // Forbidden role (student trying to create event)
+  await assert.rejects(
+    async () => await createEvent(studentId, {
+      title: 'Workshop',
+      location: 'Room 1',
+      description: 'Desc',
+      date: new Date(Date.now() + 86400000).toISOString(),
+      capacity: 50
+    }),
+    (err) => {
+      assert.strictEqual(err.code, 'FORBIDDEN_ROLE');
+      return true;
+    }
+  );
+
+  const futureDate = new Date(Date.now() + 86400000).toISOString();
+  const pastDate = new Date(Date.now() - 86400000).toISOString();
+
+  const invalidInputs = [
+    { title: '', location: 'Loc', description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 'A'.repeat(151), location: 'Loc', description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 123, location: 'Loc', description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 'Title', location: '', description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 'Title', location: 'A'.repeat(151), description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 'Title', location: 123, description: 'Desc', date: futureDate, capacity: 10 },
+    { title: 'Title', location: 'Loc', description: 'A'.repeat(2001), date: futureDate, capacity: 10 },
+    { title: 'Title', location: 'Loc', description: 123, date: futureDate, capacity: 10 },
+    { title: 'Title', location: 'Loc', description: 'Desc', date: 'invalid-date', capacity: 10 },
+    { title: 'Title', location: 'Loc', description: 'Desc', date: pastDate, capacity: 10 },
+    { title: 'Title', location: 'Loc', description: 'Desc', date: futureDate, capacity: 'not-a-number' },
+    { title: 'Title', location: 'Loc', description: 'Desc', date: futureDate, capacity: 0 },
+    { title: 'Title', location: 'Loc', description: 'Desc', date: futureDate, capacity: 3000000000 }
+  ];
+
+  for (const invalid of invalidInputs) {
+    await assert.rejects(
+      async () => await createEvent(organizerId, invalid),
+      (err) => {
+        assert.strictEqual(err.code, 'INVALID_EVENT');
+        return true;
+      }
+    );
+  }
+
+  // Success case
+  const newEv = await createEvent(organizerId, {
+    title: 'Valid Event',
+    location: 'Auditorium',
+    description: 'Valid Desc',
+    date: futureDate,
+    capacity: 25
+  });
+  assert.ok(newEv.id);
+  assert.strictEqual(newEv.title, 'Valid Event');
 });
 
 test.after(async () => {

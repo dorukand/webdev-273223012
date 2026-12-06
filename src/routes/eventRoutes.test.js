@@ -5,6 +5,8 @@ import bcrypt from 'bcrypt';
 
 dotenv.config();
 
+process.env.NODE_ENV = 'test';
+
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret';
 
 // Ensure test database is used

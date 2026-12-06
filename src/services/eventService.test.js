@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+process.env.NODE_ENV = 'test';
+
 // Ensure test database is used before importing any modules that use db.js
 const url = new URL(process.env.DATABASE_URL);
 url.pathname = '/club_events_test';

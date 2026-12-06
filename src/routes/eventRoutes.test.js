@@ -584,3 +584,65 @@ test('AC-6: Student cannot create an event and receives 403', async () => {
   const after = await pool.query('SELECT COUNT(*) FROM events');
   assert.strictEqual(after.rows[0].count, before.rows[0].count);
 });
+test('OAuth initiation uses state, nonce and PKCE', async () => {
+  const oldId = process.env.GOOGLE_CLIENT_ID;
+  const oldUrl = process.env.PUBLIC_BASE_URL;
+
+  try {
+    process.env.GOOGLE_CLIENT_ID = 'test-client-id';
+    process.env.PUBLIC_BASE_URL = baseUrl;
+
+    const res = await fetch(`${baseUrl}/api/auth/google`, {
+      redirect: 'manual'
+    });
+
+    assert.equal(res.status, 302);
+
+    const target = new URL(res.headers.get('location'));
+
+    assert.equal(target.origin, 'https://accounts.google.com');
+    assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
+    assert.ok(target.searchParams.get('state'));
+    assert.ok(target.searchParams.get('nonce'));
+    assert.ok(target.searchParams.get('code_challenge'));
+    assert.equal(target.searchParams.get('redirect_uri'),
+      `${baseUrl}/api/auth/google/callback`);
+    assert.ok(res.headers.get('set-cookie'));
+  } finally {
+    if (oldId === undefined) delete process.env.GOOGLE_CLIENT_ID;
+    else process.env.GOOGLE_CLIENT_ID = oldId;
+    if (oldUrl === undefined) delete process.env.PUBLIC_BASE_URL;
+    else process.env.PUBLIC_BASE_URL = oldUrl;
+  }
+});
+
+test('OAuth callback rejects missing session', async () => {
+  const res = await fetch(
+    `${baseUrl}/api/auth/google/callback?code=fake&state=fake`,
+    { redirect: 'manual' }
+  );
+  assert.equal(res.status, 302);
+  assert.match(res.headers.get('location'), /^\/login\?error=/);
+});
+
+test('OAuth pending identity requires a valid session', async () => {
+  const res = await fetch(`${baseUrl}/api/auth/google/pending`);
+  assert.equal(res.status, 400);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal((await res.json()).success, false);
+});
+
+test('OAuth linking rejects requests without pending identity', async () => {
+  const res = await fetch(`${baseUrl}/api/auth/google/link`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'student1@uni.edu',
+      password: 'password123',
+      csrfToken: 'invalid'
+    })
+  });
+
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).success, false);
+});

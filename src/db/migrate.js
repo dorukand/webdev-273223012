@@ -50,12 +50,21 @@ async function migrate() {
       );
     `);
 
-    const checkRes = await client.query('SELECT version FROM schema_migrations WHERE version = $1', ['002_add_indexes']);
-    if (checkRes.rows.length === 0) {
+    const checkRes002 = await client.query('SELECT version FROM schema_migrations WHERE version = $1', ['002_add_indexes']);
+    if (checkRes002.rows.length === 0) {
       const sqlPath = path.join(__dirname, 'migrations/002_add_indexes.sql');
       const sql = await fs.readFile(sqlPath, 'utf8');
       await client.query(sql);
       await client.query('INSERT INTO schema_migrations (version) VALUES ($1)', ['002_add_indexes']);
+    }
+
+    // Migration 003: Add Google OAuth sub column
+    const checkRes003 = await client.query('SELECT version FROM schema_migrations WHERE version = $1', ['003_add_google_sub']);
+    if (checkRes003.rows.length === 0) {
+      const sqlPath = path.join(__dirname, 'migrations/003_add_google_sub.sql');
+      const sql = await fs.readFile(sqlPath, 'utf8');
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (version) VALUES ($1)', ['003_add_google_sub']);
     }
 
     await client.query('COMMIT');

@@ -189,7 +189,7 @@ test('Model client uses default fetch client with default model name (MODEL_NAME
 
   try {
     global.fetch = async (url) => {
-      assert.ok(url.includes('gemini-2.5-flash'));
+      assert.ok(url.includes('gemini-3.5-flash-lite'));
       return {
         ok: true,
         json: async () => ({

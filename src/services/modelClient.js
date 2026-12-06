@@ -12,7 +12,7 @@ export async function generateEventDescription(inputData, customClient = null) {
     return fallbackDescription;
   }
 
-  const modelName = process.env.MODEL_NAME || 'gemini-2.5-flash';
+  const modelName = process.env.MODEL_NAME || 'gemini-3.5-flash-lite';
 
   const clientToUse = customClient || (async (body, signal) => {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {

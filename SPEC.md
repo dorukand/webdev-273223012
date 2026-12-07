@@ -23,10 +23,10 @@ Club events.
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model: Gemini 2.5 Flash.
+- Model: Gemini 3.5 Flash-Lite.
 - Input: The event title, location and short notes provided by the organizer.
 - Output: A suggested event description that the organizer can review and edit.
-- When it fails: If the model is unavailable, slow or returns an invalid response, the organizer sees an error message and can write the description manually.
+- When it fails: If the model is unavailable, slow or returns an invalid response, the application returns a fallback description that the organizer can edit manually.
 
 ## Auth
 <!-- Local sign-in plus at least one provider. Say how an account signing in both ways stays one account. -->
@@ -85,6 +85,21 @@ The model suggestion route checks the organizer role
 directly in the HTTP layer instead of the service layer.
 This could be moved into the service layer in the future
 to make authorization more consistent.
+
+### Screen rendering and data loading
+
+| Screen | Rendering | Reason | Waiting and evidence |
+| --- | --- | --- | --- |
+| Login | Browser-rendered HTML | Simple sign-in form | Waits for authentication response. |
+| Upcoming events | Browser-side rendering | Event data is loaded through the API | Loading, content, empty and error states were tested. |
+| Event details and registration | Browser-side rendering | Registration buttons and capacity update dynamically | Registration and cancellation were verified on the live website. |
+| Organizer dashboard | Browser-side rendering | Event creation and AI suggestions use API requests | Waits for event creation and model responses. |
+
+The event details and organizer dashboard are integrated into the events page rather than separate pages.
+
+With cache disabled and no throttling, DevTools showed four resource entries and a finish time of 290 ms. Under 3G throttling, the finish time was 6.15 seconds.
+
+The HTML document loads first, followed by the stylesheet and the event API request. The empty state was simulated using Local Overrides, and the error state was tested by blocking the event API request.
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example

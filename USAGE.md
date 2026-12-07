@@ -24,3 +24,9 @@ Exercise 3 usage notes:
 - Some session statistics were unavailable due to
   API errors and interrupted sessions.
 - Manual implementation continued with ChatGPT guidance.
+
+## Exercise 4 usage
+
+- Tools: Gemini CLI and ChatGPT.
+- Exact session token counts and costs: N/A.
+- Some session statistics were not collected.

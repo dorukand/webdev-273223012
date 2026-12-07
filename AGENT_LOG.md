@@ -136,3 +136,15 @@ through automated API tests.
 - Added migrations before tests and coverage.
 - Preserved all existing coverage thresholds.
 - No production credentials were exposed.
+## Exercise 4 - Deployment and readiness
+
+- Configured Docker, Neon PostgreSQL and Render.
+- Implemented health checks and Google OAuth.
+- Verified CI and coverage gates.
+- Tested deployment, persistence and rollback.
+- Tested the live model feature and simulated API failures.
+- Checked UI states and accessibility.
+- Reviewed changes with ChatGPT guidance.
+- No unsupported deployment claims were identified.
+- Some UI accessibility checks remain incomplete.
+- Some agent session statistics were unavailable.

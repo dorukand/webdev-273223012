@@ -1,10 +1,21 @@
 :root {
+  --type-heading: 1.5rem;
+  --type-body: 1rem;
+  --type-status: 1.1rem;
+  --type-small: 0.9rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.25rem;
+  --space-xl: 1.5rem;
+  --space-2xl: 2rem;
+  --space-3xl: 4rem;
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg: #f8fafc;
   --card-bg: #ffffff;
   --text: #1e293b;
-  --error: #dc2626;
+  --error: #b91c1c;
   --border: #cbd5e1;
 }
 
@@ -20,7 +31,7 @@ body {
 header {
   background: var(--card-bg);
   border-bottom: 1px solid var(--border);
-  padding: 1rem 2rem;
+  padding: var(--space-md) var(--space-2xl);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -28,40 +39,40 @@ header {
 
 header h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--type-heading);
 }
 
 main {
   max-width: 1200px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  margin: var(--space-2xl) auto;
+  padding: 0 var(--space-md);
 }
 
 .login-container {
   max-width: 400px;
-  margin: 4rem auto;
+  margin: var(--space-3xl) auto;
   background: var(--card-bg);
-  padding: 2rem;
+  padding: var(--space-2xl);
   border-radius: 8px;
   box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
 }
 
 .form-group {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-lg);
 }
 
 label {
   display: block;
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-xs);
 }
 
 input {
   width: 100%;
-  padding: 0.75rem;
+  padding: var(--space-sm);
   border: 1px solid var(--border);
   border-radius: 4px;
-  font-size: 1rem;
+  font-size: var(--type-body);
   box-sizing: border-box;
 }
 
@@ -74,8 +85,8 @@ button {
   background-color: var(--primary);
   color: white;
   border: none;
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
+  padding: var(--space-sm) var(--space-xl);
+  font-size: var(--type-body);
   font-weight: 600;
   border-radius: 4px;
   cursor: pointer;
@@ -90,17 +101,17 @@ button:hover {
 .error-msg, .state-msg.error {
   color: var(--error);
   background-color: #ffeeec;
-  padding: 0.75rem;
+  padding: var(--space-sm);
   border-radius: 4px;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-md);
 }
 
 .success-msg {
   color: #166534;
   background-color: #dcfce7;
-  padding: 0.75rem;
+  padding: var(--space-sm);
   border-radius: 4px;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-md);
 }
 
 button:disabled {
@@ -111,15 +122,15 @@ button:disabled {
 .events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1.5rem;
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
 }
 
 .event-card {
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 1.5rem;
+  padding: var(--space-xl);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
 }
 
@@ -130,7 +141,13 @@ button:disabled {
 
 .state-msg {
   text-align: center;
-  padding: 2rem;
-  font-size: 1.1rem;
-  color: #64748b;
+  padding: var(--space-2xl);
+  font-size: var(--type-status);
+  color: #475569;
+}
+
+textarea, input, #google-signin-btn {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
 }

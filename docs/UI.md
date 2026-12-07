@@ -12,55 +12,62 @@ the text is readable, and nothing jumps around while it loads.
 ## Layout and typography
 
 - [ ] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
-  - how I checked:
-- [ ] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
-  - how I checked:
+  - how I checked: Not verified yet.
+- [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
+  - how I checked: Tested the events page at 380, 768 and 1280 pixels. No visible overflow or overlapping text.
 - [ ] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
-  - how I checked:
+  - how I checked: Not verified yet.
 
 ## The four states, on every screen
 
 A screen that only handles "it worked" is a screen that lies to the user on the day it matters.
 
-- [ ] **Loading.** Something tells the user the app is working, within about 100 ms.
-  - how I checked:
-- [ ] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
-  - how I checked:
-- [ ] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
-  - how I checked:
-- [ ] **Success.** The user can see that what they did took effect, without reloading the page to find out.
-  - how I checked:
+- [x] **Loading.**
+  - how I checked: Observed the loading message under 3G throttling. Exact timing was not measured. Login also displayed Signing in during a pending request.
+- [x] **Empty.**
+  - how I checked: Simulated an empty API response and observed the empty message. Empty state is not applicable to the login form.
+- [x] **Error.**
+  - how I checked: Blocked the events API and observed a readable error message. Invalid login credentials also displayed an error.
+- [x] **Success.**
+  - how I checked: Registration and cancellation updated the available places without reloading. Successful login redirected to the events page.
 
 ## Keyboard and accessibility
 
-- [ ] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
-  - how I checked:
-- [ ] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
-  - how I checked:
+- [x] **The main flow works with the keyboard alone.** Sign in, do the core action, sign out, without touching the mouse.
+  - how I checked: Signed in, registered, cancelled and signed out using the keyboard.
+- [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
+  - how I checked: Used Tab and observed a visible focus outline around the Register button.
 - [ ] **Text contrast is at least 4.5:1.** Name the tool you measured with.
-  - how I checked:
-- [ ] **Every input has a label** a screen reader reads, not just placeholder text.
-  - how I checked:
-- [ ] **The page has a correct `<title>` and `lang`.**
-  - how I checked:
+  - how I checked: Not verified yet.
+- [x] **Every input has a label** a screen reader reads, not just placeholder text.
+  - how I checked: Inspected HTML and verified matching label for and input id attributes.
+- [x] **The page has a correct `<title>` and `lang`.**
+  - how I checked: Verified descriptive titles and lang=en in both HTML pages.
 - [ ] **Touch targets are at least 44 pixels.**
-  - how I checked:
+  - how I checked: Not verified yet.
 
 ## The model feature
 
-- [ ] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
-  - how I checked:
-- [ ] **It shows when it failed,** and the rest of the screen still works.
-  - how I checked:
-- [ ] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
-  - how I checked:
+- [x] **It shows that it is thinking.** A model call is slow and a free service may have been asleep; a frozen button is the worst possible answer.
+  - how I checked: Observed the Generating description message and disabled button during the API request.
+- [x] **It shows when it failed,** and the rest of the screen still works.
+  - how I checked: Blocked the suggestion API request. An error message appeared and manual editing remained available.
+- [x] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
+  - how I checked: The Suggest Description button identifies the generated text as a suggestion.
 
 ## Decisions
 
-- [ ] **Dark mode, or a written decision not to have one.**
-  - what I decided and why:
+- [x] **Dark mode, or a written decision not to have one.**
+  - what I decided and why: Light mode only, to prioritize core functionality and accessibility.
 
 ## Evidence
 
 <!-- Screenshots of at least the four states of one screen, and of the model feature
      thinking and failing. A link to them is enough; they do not have to be in the repo. -->
+
+- ![Loading state](ui/loading.png)
+- ![Content state](ui/content.png)
+- ![Empty state](ui/empty.png)
+- ![Error state](ui/error.png)
+- ![Model thinking](ui/model-thinking.png)
+- ![Model failure](ui/model-error.png)

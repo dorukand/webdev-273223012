@@ -76,7 +76,7 @@ The browser loads the HTML document and stylesheet. The JavaScript requests even
 
 How I checked: I reviewed the Git history for secrets and tested the live application using two different Google accounts. The second account received HTTP 403 when trying to cancel the first account's registration.
 
-Unauthenticated API requests returned HTTP 401. All 67 automated tests passed. Service coverage was 100%, and overall line coverage was 85.77%.
+Unauthenticated API requests returned HTTP 401. All 67 automated tests passed. Service coverage was 100%, and overall line coverage was 85.36%.
 
 Browser cookie flags still require manual verification.
 
@@ -89,9 +89,7 @@ Browser cookie flags still require manual verification.
 | Medium | Login and API requests do not have dedicated application-level rate limiting | Add rate limiting |
 | Low | MCP is not publicly deployed | Add secure remote access if required |
 
-Additional UI gap:
-
-- Medium risk: Layout shift of 0.239 was measured using browser PerformanceObserver. Next step: reserve space for asynchronously loaded content.
+Resolved UI issue: The initial layout shift of 0.239 was addressed by rendering the organizer panel according to the session role. Final organizer and student reload tests reported no layout shifts.
 
 ## 8. Model feature
 

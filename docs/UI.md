@@ -15,8 +15,8 @@ the text is readable, and nothing jumps around while it loads.
   - how I checked: Reviewed CSS and HTML. Explicit spacing and font sizes use shared design tokens.
 - [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
   - how I checked: Tested the events page at 380, 768 and 1280 pixels. No visible overflow or overlapping text.
-- [ ] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
-  - how I checked: Measured a layout shift of 0.239 using browser PerformanceObserver. Gap documented in READINESS.md.
+- [x] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
+  - how I checked: Measured an initial layout shift of 0.239. After rendering the organizer panel based on the session role, no layout shifts were reported during the final organizer and student page reload tests.
 
 ## The four states, on every screen
 

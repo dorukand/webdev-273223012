@@ -89,12 +89,9 @@ Browser cookie flags still require manual verification.
 | Medium | Login and API requests do not have dedicated application-level rate limiting | Add rate limiting |
 | Low | MCP is not publicly deployed | Add secure remote access if required |
 
-Additional UI gaps:
+Additional UI gap:
 
-- Design tokens were added, but some inline sizes remain.
-- Layout stability has not been fully measured.
-- Text contrast was improved but not fully measured.
-- Minimum touch target sizes were added but require verification after deployment.
+- Medium risk: Layout shift of 0.239 was measured using browser PerformanceObserver. Next step: reserve space for asynchronously loaded content.
 
 ## 8. Model feature
 

@@ -23,15 +23,15 @@
       <button type="submit" id="submit-btn">Sign In</button>
     </form>
 
-    <div class="auth-divider" style="margin: 20px 0; text-align: center; color: #666;">or</div>
+    <div class="auth-divider" style="margin: var(--space-lg) 0; text-align: center; color: #666;">or</div>
 
     <div style="text-align: center;">
-      <a href="/api/auth/google" id="google-signin-btn" style="display: inline-block; padding: 10px 20px; background: #1d4ed8; color: #fff; text-decoration: none; border-radius: 4px; font-weight: bold;">Sign in with Google</a>
+      <a href="/api/auth/google" id="google-signin-btn" style="display: inline-block; padding: var(--space-sm) var(--space-lg); background: #1d4ed8; color: #fff; text-decoration: none; border-radius: 4px; font-weight: bold;">Sign in with Google</a>
     </div>
 
-    <div id="linking-container" style="display: none; margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px;">
+    <div id="linking-container" style="display: none; margin-top: var(--space-2xl); border-top: 1px solid #ccc; padding-top: var(--space-lg);">
       <h3>Link Google Account</h3>
-      <p id="linking-desc" style="font-size: 0.9rem; color: #555;"></p>
+      <p id="linking-desc" style="font-size: var(--type-small); color: #555;"></p>
       <form id="linking-form">
         <div class="form-group">
           <label for="linking-password">Enter your password to link Google account</label>

@@ -11,12 +11,12 @@ the text is readable, and nothing jumps around while it loads.
 
 ## Layout and typography
 
-- [ ] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
-  - how I checked: Not verified yet.
+- [x] **One spacing scale and one type scale.** Sizes come from a small set of design tokens, not from numbers typed where they were needed.
+  - how I checked: Reviewed CSS and HTML. Explicit spacing and font sizes use shared design tokens.
 - [x] **Responsive at 380, 768 and 1280 pixels wide.** No horizontal scrollbar, no text running under another element.
   - how I checked: Tested the events page at 380, 768 and 1280 pixels. No visible overflow or overlapping text.
 - [ ] **Nothing jumps while the page loads.** Images and cards reserve their space before their content arrives.
-  - how I checked: Not verified yet.
+  - how I checked: Measured a layout shift of 0.239 using browser PerformanceObserver. Gap documented in READINESS.md.
 
 ## The four states, on every screen
 
@@ -37,14 +37,14 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
   - how I checked: Signed in, registered, cancelled and signed out using the keyboard.
 - [x] **The focused element is visible.** A `:focus-visible` outline that is not switched off.
   - how I checked: Used Tab and observed a visible focus outline around the Register button.
-- [ ] **Text contrast is at least 4.5:1.** Name the tool you measured with.
-  - how I checked: Not verified yet.
+- [x] **Text contrast is at least 4.5:1.** Name the tool you measured with.
+  - how I checked: Measured nine text and background color pairs using a Python WCAG contrast calculator. All passed, with ratios from 5.17:1 to 14.63:1.
 - [x] **Every input has a label** a screen reader reads, not just placeholder text.
   - how I checked: Inspected HTML and verified matching label for and input id attributes.
 - [x] **The page has a correct `<title>` and `lang`.**
   - how I checked: Verified descriptive titles and lang=en in both HTML pages.
-- [ ] **Touch targets are at least 44 pixels.**
-  - how I checked: Not verified yet.
+- [x] **Touch targets are at least 44 pixels.**
+  - how I checked: Measured with browser DevTools: all 9 visible organizer controls and all 4 visible login controls were at least 44 by 44 CSS pixels.
 
 ## The model feature
 

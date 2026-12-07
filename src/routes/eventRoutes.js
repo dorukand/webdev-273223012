@@ -1,6 +1,7 @@
 import express from 'express';
 import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription, createEvent } from '../services/eventService.js';
 import path from 'path';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +29,13 @@ function isValidId(id) {
 
 
 router.get('/events', requireAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, '../views/events.html'));
+  const html = readFileSync(path.join(__dirname, '../views/events.html'), 'utf8');
+  const panelStyle = req.session.userRole === 'organizer' ? 'block' : 'none';
+  res.set('Cache-Control', 'no-store');
+  res.send(html.replace(
+    'id="organizer-panel" style="display: none;"',
+    `id="organizer-panel" style="display: ${panelStyle};"`
+  ));
 });
 
 router.get('/api/events', requireAuth, async (req, res) => {

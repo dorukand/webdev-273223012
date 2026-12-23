@@ -148,3 +148,19 @@ through automated API tests.
 - No unsupported deployment claims were identified.
 - Some UI accessibility checks remain incomplete.
 - Some agent session statistics were unavailable.
+
+## Exercise 5 – Peer review
+
+- Used Gemini CLI in read-only plan mode for two independent review sessions.
+- Pass A focused on security vulnerabilities.
+- Pass B focused on authorization, service boundaries, MCP, model integration and UI accessibility.
+- Manually checked the reported findings against source code and project requirements.
+- Identified two false positives and one uncertain finding.
+- Manual review identified two additional issues involving service boundaries and time display.
+- Tested local application health, error handling, unauthenticated requests, booking creation, cancellation and model fallback.
+- Checked keyboard navigation, visible focus and narrow-window layout.
+- Used ChatGPT for review guidance and documentation.
+- No peer source files were intentionally modified.
+- PostgreSQL initialization was unsuccessful, so runtime verification used SQLite.
+- Two-account ownership testing and full automated test execution remain unverified.
+- Full AI response exports were not saved successfully.

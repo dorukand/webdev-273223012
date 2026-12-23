@@ -30,3 +30,18 @@ Exercise 3 usage notes:
 - Tools: Gemini CLI and ChatGPT.
 - Exact session token counts and costs: N/A.
 - Some session statistics were not collected.
+
+## Exercise 5 – AI-assisted peer review
+
+| Session | Tool and model | Requests | Input tokens | Cached tokens | Output tokens |
+|---|---|---:|---:|---:|---:|
+| Pass A | Gemini CLI – Gemini 3.5 Flash-Lite | 19 | 411299 | 291495 | 972 |
+| Pass B | Gemini CLI – Gemini 3.5 Flash-Lite | 6 | 111077 | 85174 | 1685 |
+| Total | Gemini CLI | 25 | 522376 | 376669 | 2657 |
+
+- Pass A: Security-focused review.
+- Pass B: Independent review of authorization, architecture, MCP, model integration and accessibility.
+- Both sessions used read-only plan mode.
+- Token counts were recorded from Gemini CLI session statistics.
+- Exact monetary cost was not verified.
+- ChatGPT was also used for manual verification guidance and documentation. Its token usage and cost were not available.

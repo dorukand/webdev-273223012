@@ -312,3 +312,31 @@ test('createEvent handles forbidden role and invalid event details validation', 
 test.after(async () => {
   await pool.end();
 });
+
+test('R1: Student cannot request an AI event description through the service', async () => {
+  const service = await import('./eventService.js');
+
+  let modelCalled = false;
+
+  const fakeClient = async () => {
+    modelCalled = true;
+    return {
+      candidates: [{
+        content: {
+          parts: [{ text: 'Fake event description for testing.' }]
+        }
+      }]
+    };
+  };
+
+  await assert.rejects(
+    async () => service.suggestEventDescription(
+      { title: 'Workshop', location: 'Room 1' },
+      fakeClient,
+      'student'
+    ),
+    { code: 'FORBIDDEN_ROLE' }
+  );
+
+  assert.strictEqual(modelCalled, false);
+});

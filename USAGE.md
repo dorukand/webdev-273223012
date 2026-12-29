@@ -45,3 +45,9 @@ Exercise 3 usage notes:
 - Token counts were recorded from Gemini CLI session statistics.
 - Exact monetary cost was not verified.
 - ChatGPT was also used for manual verification guidance and documentation. Its token usage and cost were not available.
+
+## Exercise 5 - Review fixes usage
+
+- Tool: ChatGPT.
+- Used for regression tests, fixes, verification and documentation guidance.
+- Exact token usage and monetary cost were not available.

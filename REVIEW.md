@@ -57,4 +57,7 @@ The local application was tested using SQLite because PostgreSQL initialization 
 
 ## Replies to the review of my project
 
-Pending peer feedback.
+- R1: Fixed in d3bec79. Organizer authorization is now enforced in the service layer. Regression test: edc90ab.
+- R2: Fixed in 4072d45. Added a third-party data sharing disclosure to the AI suggestion form. Regression test: 17f66ee.
+- R3: Acknowledged as a test coverage gap. The MCP server authenticates users and calls shared services, but complete automated MCP authorization coverage was not verified. No authorization defect was reproduced.
+- R4: Addressed in b8d376d. Student button measurements were recorded in docs/UI.md. All three measured buttons met the 44 x 44 CSS pixel requirement. No application code change was necessary.

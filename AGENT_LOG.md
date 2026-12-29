@@ -164,3 +164,14 @@ through automated API tests.
 - PostgreSQL initialization was unsuccessful, so runtime verification used SQLite.
 - Two-account ownership testing and full automated test execution remain unverified.
 - Full AI response exports were not saved successfully.
+
+## Exercise 5 - Review fixes
+
+- Used ChatGPT to review peer feedback and guide the fixes.
+- Added regression tests before fixing R1 and R2.
+- Fixed organizer authorization and AI data sharing disclosure.
+- Recorded the MCP test coverage gap.
+- Measured student buttons and updated UI documentation.
+- Completed review replies and defence notes with ChatGPT guidance.
+- Verified 70 passing tests, 100% service coverage and 85.61% overall line coverage.
+- Exercise 5 checker passed 16/16 checks.

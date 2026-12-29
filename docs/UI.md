@@ -44,7 +44,7 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 - [x] **The page has a correct `<title>` and `lang`.**
   - how I checked: Verified descriptive titles and lang=en in both HTML pages.
 - [x] **Touch targets are at least 44 pixels.**
-  - how I checked: Measured with browser DevTools: all 9 visible organizer controls and all 4 visible login controls were at least 44 by 44 CSS pixels.
+  - how I checked: Measured with browser DevTools: all 9 visible organizer controls and all 4 visible login controls were at least 44 by 44 CSS pixels. On 29 December 2026, I also measured the student buttons: Sign Out (114.66 x 44), Register (112.03 x 44), and Cancel Registration (198.26 x 44). All three met the minimum size requirement.
 
 ## The model feature
 

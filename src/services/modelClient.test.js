@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { suggestEventDescription } from './eventService.js';
+import { suggestEventDescription as suggestForRole } from './eventService.js';
+
+const suggestEventDescription = (inputData, customClient) =>
+  suggestForRole(inputData, customClient, 'organizer');
 
 test('Model client returns valid generated description when fake client succeeds', async () => {
   const fakeClient = async () => ({

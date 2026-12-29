@@ -18,8 +18,39 @@ export async function listUpcomingEvents(userId) {
   return events;
 }
 
-export async function suggestEventDescription(inputData, customClient) {
+export async function suggestEventDescription(inputData, customClient, userRole) {
+  if (userRole !== 'organizer') {
+    const error = new Error('Only organizers can suggest event descriptions');
+    error.code = 'FORBIDDEN_ROLE';
+    throw error;
+  }
+
   return await generateEventDescription(inputData, customClient);
+}
+
+export function validateSuggestionInput(inputData, userRole) {
+  if (userRole !== 'organizer') {
+    const error = new Error('Only organizers can suggest event descriptions');
+    error.code = 'FORBIDDEN_ROLE';
+    throw error;
+  }
+
+  const { title, location, notes } = inputData || {};
+
+  if (
+    typeof title !== 'string' ||
+    !title.trim() ||
+    title.length > 150 ||
+    typeof location !== 'string' ||
+    !location.trim() ||
+    location.length > 150 ||
+    (notes !== undefined &&
+      (typeof notes !== 'string' || notes.length > 500))
+  ) {
+    const error = new Error('Invalid title, location or notes');
+    error.code = 'INVALID_INPUT';
+    throw error;
+  }
 }
 
 export async function registerForEvent(userId, eventId) {

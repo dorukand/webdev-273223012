@@ -340,3 +340,12 @@ test('R1: Student cannot request an AI event description through the service', a
 
   assert.strictEqual(modelCalled, false);
 });
+
+test('Suggestion validation rejects missing input', async () => {
+  const { validateSuggestionInput } = await import('./eventService.js');
+
+  assert.throws(
+    () => validateSuggestionInput(undefined, 'organizer'),
+    { code: 'INVALID_INPUT' }
+  );
+});

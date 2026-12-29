@@ -1,5 +1,5 @@
 import express from 'express';
-import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription, createEvent } from '../services/eventService.js';
+import { listUpcomingEvents, registerForEvent, cancelRegistration, suggestEventDescription, createEvent, validateSuggestionInput } from '../services/eventService.js';
 import path from 'path';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'url';
@@ -87,32 +87,29 @@ router.delete('/api/registrations/:id', requireAuth, async (req, res) => {
 });
 
 router.post('/api/events/suggest-description', requireAuth, async (req, res) => {
-  if (req.session.userRole !== 'organizer') {
-    return res.status(403).json({ success: false, error: 'Only organizers can suggest event descriptions' });
-  }
-
-  const { title, location, notes } = req.body || {};
- if (
-  typeof title !== 'string' ||
-  !title.trim() ||
-  title.length > 150 ||
-  typeof location !== 'string' ||
-  !location.trim() ||
-  location.length > 150 ||
-  (notes !== undefined &&
-    (typeof notes !== 'string' || notes.length > 500))
-) {
-  return res.status(400).json({
-    success: false,
-    error: 'Invalid title, location or notes'
-  });
-}
-
   try {
+    const { title, location, notes } = req.body || {};
+    const userRole = req.session.userRole;
+
+    validateSuggestionInput({ title, location, notes }, userRole);
+
     const customClient = req.app.locals.customModelClient;
-    const description = await suggestEventDescription({ title, location, notes }, customClient);
+    const description = await suggestEventDescription(
+      { title, location, notes },
+      customClient,
+      userRole
+    );
+
     res.json({ success: true, description });
   } catch (err) {
+    if (err.code === 'FORBIDDEN_ROLE') {
+      return res.status(403).json({ success: false, error: err.message });
+    }
+
+    if (err.code === 'INVALID_INPUT') {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+
     res.status(500).json({ success: false, error: 'Failed to generate description' });
   }
 });
